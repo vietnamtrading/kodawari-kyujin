@@ -36,10 +36,10 @@ ruby rt { font-size: .55em; color: inherit; opacity: .75; font-weight: 400; ruby
 .hd-top { border-bottom: 1px solid #eee; font-size: 13px; }
 .hd-top-in { display: flex; justify-content: space-between; align-items: center; height: 34px; }
 .hd-hotline i { color: var(--teal); }
-.hd-hotline a { color: #d0352b; font-weight: 600; }
+.hd-hotline a { color: #d0352b; font-weight: 600; white-space: nowrap; }
 .hd-lang { display: flex; }
 .hd-lang button {
-  background: none; border: 0; padding: 0 10px; cursor: pointer; color: var(--ink-2); font-size: 13px; line-height: 34px;
+  background: none; border: 0; padding: 0 10px; cursor: pointer; color: var(--ink-2); font-size: 13px; line-height: 34px; white-space: nowrap;
   border-left: 1px solid #e5e5e5;
 }
 .hd-lang button:first-child { border-left: 0; }
@@ -318,7 +318,8 @@ body.lang-ja .pg-title { font-size: 28px; }
   .hd-nav.open { display: flex; }
   .hd-nav a { line-height: 48px; border-bottom: 1px solid #eee; }
   .hd-nav a.is-on { border-bottom-color: #eee; border-left: 4px solid var(--teal); }
-  .hd-hotline { font-size: 12px; }
+  .hd-hotline { font-size: 0; }                       /* スマホは「Hotline:」の字を省き、番号だけ1行で出す */
+  .hd-hotline i, .hd-hotline a { font-size: 12px; }
   .hd-lang button { padding: 0 6px; font-size: 12px; }
   .pb { height: 130px; }
   .pg-title { font-size: 24px; margin: 22px 0 16px; }
