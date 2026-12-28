@@ -41,29 +41,7 @@
   function setSession(token, id) {
     session = { token, id, exp: parseInt(token.split(".")[1], 36) || 0 };
     try { localStorage.setItem("kj_session", JSON.stringify(session)); } catch (e) { /* 無視 */ }
-    if (demo) { demo = false; DATA.jobs = []; DATA.loaded = false; try { sessionStorage.removeItem("kj_demo"); } catch (e) { /* 無視 */ } }
   }
-  /* デモ：登録なしで中を見られる。応募は送らない。タブを閉じれば終わる */
-  let demo = false;
-  try { demo = !session && sessionStorage.getItem("kj_demo") === "1"; } catch (e) { /* 無視 */ }
-  const inside = () => !!(session || demo);
-  function startDemo() {
-    demo = true; form = null; done = null;
-    try { sessionStorage.setItem("kj_demo", "1"); } catch (e) { /* 無視 */ }
-    DATA.loaded = false; DATA.error = false;
-    authBox();
-  }
-  function endDemo() {
-    demo = false; form = null; done = null;
-    DATA.jobs = []; DATA.loaded = false; DATA.error = false;
-    try { sessionStorage.removeItem("kj_demo"); } catch (e) { /* 無視 */ }
-    authBox();
-  }
-  document.addEventListener("click", (e) => {
-    const s = e.target.closest("[data-demo-start]"), x = e.target.closest("[data-demo-end]");
-    if (s) { e.preventDefault(); startDemo(); location.hash = "#/jobs"; }
-    else if (x) { e.preventDefault(); endDemo(); location.hash = "#/"; }
-  });
   let welcome = null;        // 登録完了のお知らせ（登録直後の画面だけ）
   let flash = "";            // ログイン画面に出す一言（期限切れなど）
   let nextHash = "";         // ログイン後に戻る画面
@@ -89,9 +67,7 @@
     authBox();
   }
   function authBox() {
-    $("#hdAuth").innerHTML = demo
-      ? `<span class="hd-demo">${t("demo_badge")}</span><button type="button" class="hd-out" data-demo-end>${t("demo_end")}</button><a href="#/register" class="hd-reg">${t("hd_register")}</a>`
-      : session
+    $("#hdAuth").innerHTML = session
       ? `<span class="hd-id"><i class="fas fa-user-circle"></i> ${esc(session.id)}</span><button type="button" class="hd-out" id="logout">${t("hd_logout")}</button>`
       : `<a href="#/login" class="hd-in">${t("hd_login")}</a><a href="#/register" class="hd-reg">${t("hd_register")}</a>`;
     const out = $("#logout");
@@ -117,11 +93,11 @@
   }
   let jobsLoading = null;
   function loadJobs() {
-    if (!inside()) return Promise.resolve();
+    if (!session) return Promise.resolve();
     if (DATA.loaded) return Promise.resolve();
     if (!jobsLoading) {
       DATA.error = false;
-      jobsLoading = api(null, session ? { action: "jobs", token: session.token } : { action: "demo" }).then((d) => {
+      jobsLoading = api(null, { action: "jobs", token: session.token }).then((d) => {
         if (!d.ok && (d.error === "auth" || d.error === "stopped")) {
           endSession(d.error === "stopped" ? "err_stopped" : "err_session");
           nextHash = location.hash; location.hash = "#/login"; authBox();
@@ -141,10 +117,8 @@
 
   function banner(crumbs, img) {
     const c = [`<a href="#/">${t("crumb_home")}</a>`].concat(crumbs).join('<span class="sep">/</span>');
-    return `<div class="pb" style="background-image:url('img/${img || "recument.jpg"}')"><div class="pb-crumb"><div class="wrap">${c}</div></div></div>` + demoBar() + welcomeBar();
+    return `<div class="pb" style="background-image:url('img/${img || "recument.jpg"}')"><div class="pb-crumb"><div class="wrap">${c}</div></div></div>` + welcomeBar();
   }
-  const demoBar = () => demo ? `<div class="demo-bar"><div class="wrap"><i class="fas fa-eye"></i><span>${t("demo_bar")}</span>
-      <a href="#/register" class="btn btn-apply">${t("ov_btn_register")}</a><button type="button" class="btn btn-line" data-demo-end>${t("demo_end")}</button></div></div>` : "";
   const welcomeBar = () => welcome ? `<div class="wrap"><div class="welcome" role="status"><i class="fas fa-check-circle"></i>
       <div><b>${t("rg_done_t")}</b><p>${t("rg_done_d", { id: esc(welcome.id) })}</p></div></div></div>` : "";
   const jobsCrumb = () => `<a href="#/jobs">${t("page_jobs")}</a>`;
@@ -161,7 +135,7 @@
         ${stat(Object.keys(S.fields).length, "ov_stat_fields")}
         ${stat(Object.keys(S.prefs).length, "ov_stat_prefs")}${S.salaryMax ? stat(yen(S.salaryMax) + '<small>' + (lang === "id" ? " yen" : lang === "vi" ? " yên" : "円") + "</small>", "ov_stat_salary") : ""}
       </ul>` : "";
-    const go = inside() ? "#/jobs" : "#/register";
+    const go = session ? "#/jobs" : "#/register";
     const fields = S ? Object.keys(S.fields).sort((a, b) => S.fields[b].n - S.fields[a].n).map((f) => {
       const x = S.fields[f];
       return `<a class="ov-field" href="${go}">
@@ -170,11 +144,10 @@
     }).join("") : "";
     const prefs = S ? Object.keys(S.prefs).sort((a, b) => S.prefs[b] - S.prefs[a]).map((p) =>
       `<span class="tag">${prefName(p)} ${S.prefs[p]}</span>`).join("") : "";
-    const cta = inside()
+    const cta = session
       ? `<a class="btn btn-apply btn-lg" href="#/jobs"><i class="fas fa-search"></i> ${t("ov_btn_jobs")}</a>`
       : `<a class="btn btn-apply btn-lg" href="#/register"><i class="fas fa-user-plus"></i> ${t("ov_btn_register")}</a>
-         <a class="btn btn-line btn-lg" href="#/login">${t("ov_btn_login")}</a>
-         <a class="btn btn-demo btn-lg" href="#/demo" data-demo-start><i class="fas fa-eye"></i> ${t("demo_btn")}</a>`;
+         <a class="btn btn-line btn-lg" href="#/login">${t("ov_btn_login")}</a>`;
     const flow = [["fa-user-plus", "ov_f1"], ["fa-search", "ov_f2"], ["fa-paper-plane", "ov_f3"], ["fa-comments", "ov_f4"]].map(([ic, k]) =>
       `<li><i class="fas ${ic}"></i><div><b>${t(k + "_t")}</b><p>${t(k + "_d")}</p></div></li>`).join("");
     view.innerHTML = `
@@ -195,7 +168,7 @@
         <h2 class="ov-h">${t("ov_fields_h")}</h2>
         <div class="ov-fields">${fields}</div>
         <div class="tags ov-prefs">${prefs}</div>
-        ${inside() ? "" : `<p class="ov-lock"><i class="fas fa-lock"></i> ${t("ov_lock")}</p>`}
+        ${session ? "" : `<p class="ov-lock"><i class="fas fa-lock"></i> ${t("ov_lock")}</p>`}
       </section>` : ""}
       <section class="ov-sec">
         <h2 class="ov-h">${t("ov_flow_h")}</h2>
@@ -288,7 +261,6 @@
         <div id="sendErr"></div>
         <div class="ap-btns"><button class="btn btn-apply btn-lg" type="submit" id="go"><i class="fas fa-user-plus"></i> ${t("btn_register")}</button></div>
         <p class="auth-alt">${t("rg_have")} <a href="#/login">${t("btn_login")}</a></p>
-        ${demo ? "" : `<p class="auth-alt"><a href="#/demo" data-demo-start><i class="fas fa-eye"></i> ${t("demo_btn")}</a></p>`}
       </form>
     </div>`;
     const f = $("#rgf");
@@ -624,9 +596,7 @@
       <div><div class="k">${t("ap_job")} · ${esc(j.id)}</div><div class="t">${jobTitle(j)}</div></div></div>`;
   }
   const today = () => new Date().toISOString().slice(0, 10);
-  const memberNote = () => demo
-    ? `<p class="notice demo"><i class="fas fa-eye"></i> ${t("demo_ap")}</p>`
-    : `<p class="notice"><i class="fas fa-user-circle"></i> ${t("ap_member", { id: esc(session.id) })}</p>`;
+  const memberNote = () => `<p class="notice"><i class="fas fa-user-circle"></i> ${t("ap_member", { id: esc(session.id) })}</p>`;
 
   function renderApply(id) {
     if (!DATA.loaded) { waitJobs([jobsCrumb()]); return; }
@@ -796,13 +766,6 @@
     const label = btn.innerHTML;
     btn.disabled = true; btn.innerHTML = `<i class="fas fa-circle-notch fa-spin"></i> ${t("sending")}`;
     $("#sendErr").innerHTML = "";
-    if (demo) {                               // デモ：どこにも送らない
-      await new Promise((r) => setTimeout(r, 600));
-      form = null;
-      done = { code: "DEMO-" + Math.random().toString(36).slice(2, 6).toUpperCase(), job: j.id, demo: true };
-      location.hash = "#/done";
-      return;
-    }
     const a = form;
     const married = a.marital === "married", home = a.home === "yes";
     const personal = { v: 2, member: session.id, birth: a.birth, gender: a.gender,
@@ -851,13 +814,12 @@
       <h2>${t("dn_title")}</h2>
       ${j ? apJob(j) : ""}
       <div class="dn-code"><div class="k">${t("dn_code")}</div><div class="v">${esc(done.code)}</div></div>
-      ${done.demo ? `<p class="notice demo"><i class="fas fa-eye"></i> ${t("demo_done")}</p>` : ""}
       <p class="dn-lead">${t("dn_lead")}</p>
       <ol class="dn-steps"><li>${t("dn_s1")}</li><li>${t("dn_s2")}</li><li>${t("dn_s3")}</li></ol>
       <div class="msg-box" id="msg">${esc(msg)}</div>
       <div class="ap-btns">
         <button class="btn btn-line btn-lg" type="button" id="copy"><i class="far fa-copy"></i> ${t("btn_copy")}</button>
-        <a class="btn btn-msgr btn-lg"${done.demo ? ' aria-disabled="true" tabindex="-1"' : ` href="${esc(msgr)}" target="_blank" rel="noopener"`}><i class="fab fa-facebook-messenger"></i> ${t("btn_msgr")}</a>
+        <a class="btn btn-msgr btn-lg" href="${esc(msgr)}" target="_blank" rel="noopener"><i class="fab fa-facebook-messenger"></i> ${t("btn_msgr")}</a>
       </div>
       <small>${t("dn_keep")}</small>
       <p style="margin-top:26px"><a class="back" href="#/jobs"><i class="fas fa-angle-left"></i> ${t("dn_more")}</a></p>
@@ -882,8 +844,8 @@
     const m = h.match(/^\/(job|apply)\/([^/?#]+)/);
     $(".hd-nav").classList.remove("open");
     if (session && session.exp <= Date.now()) { endSession("err_session"); authBox(); }
-    if (h === "/demo") { if (!session) startDemo(); location.replace("#/jobs"); return; }
-    if (MEMBER_ONLY.test(h) && !inside()) { nextHash = "#" + h; location.replace("#/register"); return; }
+    if (h === "/demo") { location.replace("#/"); return; }   // 以前配ったデモの入口は概要へ
+    if (MEMBER_ONLY.test(h) && !session) { nextHash = "#" + h; location.replace("#/register"); return; }
     if (session && /^\/(login|register|forgot)$/.test(h)) { location.replace("#/jobs"); return; }
     if (!(m && m[1] === "apply")) form = null;    // 応募画面から離れたら入力内容を消す
     if (h !== "/done") done = null;
@@ -901,7 +863,7 @@
     else if (h === "/done") renderDone();
     else if (h === "/jobs") renderList();
     else { location.replace("#/"); return; }
-    if (MEMBER_ONLY.test(h) && inside() && !DATA.loaded && !DATA.error) loadJobs().then(() => { if (location.hash.replace(/^#/, "") === h) route(); });
+    if (MEMBER_ONLY.test(h) && session && !DATA.loaded && !DATA.error) loadJobs().then(() => { if (location.hash.replace(/^#/, "") === h) route(); });
     window.scrollTo(0, 0);
     view.focus({ preventScroll: true });
   }
