@@ -193,3 +193,90 @@ Object.assign(window.KJ_TEXT.id, {
   fld_home_period: "Periode pulang", fld_home_reason: "Alasan", fld_home_reason_ph: "Contoh: Bertemu keluarga",
   err_work_row: "Isi \"Mulai\" dan \"Pekerjaan\".", err_period: "Periode tidak valid (akhir sebelum awal)."
 });
+
+/* 2026-12-29 希望アンケート・マイページ（応募の記録／気になる求人）・Messenger の窓口・登録完了メール */
+Object.assign(window.KJ_TEXT.vi, {
+  fab_msgr: "Nhắn tin tư vấn", fld_email_hint: "Chúng tôi sẽ gửi email xác nhận đăng ký đến địa chỉ này.",
+  applied: "Đã ứng tuyển", fav_off: "Quan tâm", fav_on: "Đã lưu quan tâm", err_save: "Không lưu được. Vui lòng thử lại sau.",
+  ws_title: "Nguyện vọng của bạn", ws_lead: "Chọn công việc và khu vực bạn quan tâm (chọn được nhiều mục). Nhân viên sẽ giới thiệu việc làm phù hợp.",
+  ws_fields: "Ngành nghề quan tâm", ws_areas: "Khu vực muốn làm việc", ws_open: "Đang tuyển", ws_rec: "Nhiều việc làm",
+  ws_send: "Gửi nguyện vọng", ws_skip: "Bỏ qua", ws_back: "Quay lại", ws_done: "Đã lưu nguyện vọng của bạn.", err_wish: "Hãy chọn ít nhất 1 mục.",
+  wf_inshoku: "Chế biến thực phẩm", wf_kaigo: "Điều dưỡng (Kaigo)", wf_gaishoku: "Nhà hàng", wf_kensetsu: "Xây dựng", wf_kougyou: "Điện tử, cơ khí",
+  wf_building: "Vệ sinh tòa nhà", wf_seibi: "Bảo dưỡng ô tô", wf_nougyou: "Nông nghiệp", wf_shukuhaku: "Khách sạn", wf_unten: "Lái xe (taxi, xe tải…)",
+  wf_tsuyaku: "Thông dịch, phiên dịch", wf_it: "Kỹ sư IT", wf_kikai: "Kỹ sư cơ khí, điện", wf_kenchiku: "Kỹ sư xây dựng (thiết kế, quản lý thi công)",
+  wf_boueki: "Thương mại, kinh doanh, văn phòng", wf_front: "Lễ tân khách sạn", wf_talk: "Chưa quyết định, muốn được tư vấn",
+  wa_kyushu: "Vùng Kyushu", wa_kanto: "Vùng Kanto", wa_kansai: "Vùng Kansai", wa_all: "Đâu trong vùng này cũng được", wa_any: "Đâu ở Nhật cũng được", wa_other: "Vùng khác",
+  my_title: "Trang của tôi", my_id: "Mã thành viên", my_apps: "Việc làm đã ứng tuyển", my_apps_none: "Bạn chưa ứng tuyển việc làm nào.",
+  my_apps_hint: "Muốn hỏi về kết quả, hãy nhắn mã ứng tuyển cho chúng tôi qua Messenger.", my_code: "Mã ứng tuyển", my_closed: "Đã ngừng tuyển",
+  my_fav: "Việc làm quan tâm", my_fav_none: "Chưa có. Hãy bấm nút trái tim ở việc làm bạn quan tâm.",
+  my_wish_yes: "Chúng tôi đã nhận được nguyện vọng của bạn. Nếu trả lời lại, nội dung mới sẽ thay thế nội dung cũ.", my_wish_no: "Hãy cho chúng tôi biết công việc và khu vực bạn mong muốn.",
+  my_wish_redo: "Trả lời lại", my_wish_do: "Trả lời khảo sát", my_err: "Không tải được thông tin. Vui lòng thử lại sau."
+});
+Object.assign(window.KJ_TEXT.ja, {
+  fab_msgr: "Messengerで相談{そうだん}", fld_email_hint: "このアドレスに、登録{とうろく}ができたことを知{し}らせるメールを送{おく}ります。",
+  applied: "応募{おうぼ}しました", fav_off: "気{き}になる", fav_on: "保存{ほぞん}しました", err_save: "保存{ほぞん}できませんでした。少{すこ}し待{ま}ってからためしてください。",
+  ws_title: "あなたの希望{きぼう}", ws_lead: "興味{きょうみ}がある仕事{しごと}と場所{ばしょ}を選{えら}んでください（いくつでもよいです）。担当者{たんとうしゃ}が合{あ}う仕事{しごと}を紹介{しょうかい}します。",
+  ws_fields: "興味{きょうみ}がある仕事{しごと}", ws_areas: "働{はたら}きたい場所{ばしょ}", ws_open: "募集中{ぼしゅうちゅう}", ws_rec: "仕事{しごと}が多{おお}い",
+  ws_send: "希望{きぼう}を送{おく}る", ws_skip: "あとで答{こた}える", ws_back: "もどる", ws_done: "希望{きぼう}を保存{ほぞん}しました。", err_wish: "1つ以上{いじょう}選{えら}んでください。",
+  wf_inshoku: "飲食料品製造{いんしょくりょうひんせいぞう}", wf_kaigo: "介護{かいご}", wf_gaishoku: "外食{がいしょく}", wf_kensetsu: "建設{けんせつ}", wf_kougyou: "工業製品製造{こうぎょうせいひんせいぞう}",
+  wf_building: "ビルクリーニング", wf_seibi: "自動車整備{じどうしゃせいび}", wf_nougyou: "農業{のうぎょう}", wf_shukuhaku: "宿泊{しゅくはく}（ホテル）", wf_unten: "運転{うんてん}（タクシー・トラックなど）",
+  wf_tsuyaku: "通訳{つうやく}・翻訳{ほんやく}", wf_it: "ITエンジニア", wf_kikai: "機械{きかい}・電気{でんき}のエンジニア", wf_kenchiku: "建築{けんちく}・土木{どぼく}（設計{せっけい}・施工管理{せこうかんり}）",
+  wf_boueki: "貿易{ぼうえき}・営業{えいぎょう}・事務{じむ}", wf_front: "ホテルのフロント", wf_talk: "まだ決{き}めていない・相談{そうだん}したい",
+  wa_kyushu: "九州{きゅうしゅう}", wa_kanto: "関東{かんとう}", wa_kansai: "関西{かんさい}", wa_all: "この地域{ちいき}ならどこでも", wa_any: "日本{にほん}のどこでも", wa_other: "ほかの地域{ちいき}",
+  my_title: "マイページ", my_id: "会員番号{かいいんばんごう}", my_apps: "応募{おうぼ}した求人{きゅうじん}", my_apps_none: "まだ応募{おうぼ}した求人{きゅうじん}はありません。",
+  my_apps_hint: "結果{けっか}について聞{き}きたいときは、応募番号{おうぼばんごう}をMessengerで送{おく}ってください。", my_code: "応募番号{おうぼばんごう}", my_closed: "募集終了{ぼしゅうしゅうりょう}",
+  my_fav: "気{き}になる求人{きゅうじん}", my_fav_none: "まだありません。気{き}になる求人{きゅうじん}のハートのボタンを押{お}してください。",
+  my_wish_yes: "あなたの希望{きぼう}を受{う}け取{と}りました。もう一度{いちど}答{こた}えると、新{あたら}しい内容{ないよう}に変{か}わります。", my_wish_no: "働{はたら}きたい仕事{しごと}と場所{ばしょ}を教{おし}えてください。",
+  my_wish_redo: "もう一度{いちど}答{こた}える", my_wish_do: "アンケートに答{こた}える", my_err: "読{よ}みこめませんでした。少{すこ}し待{ま}ってからためしてください。"
+});
+Object.assign(window.KJ_TEXT.id, {
+  fab_msgr: "Konsultasi via Messenger", fld_email_hint: "Kami akan mengirim email konfirmasi pendaftaran ke alamat ini.",
+  applied: "Sudah dilamar", fav_off: "Tertarik", fav_on: "Tersimpan", err_save: "Gagal menyimpan. Silakan coba lagi nanti.",
+  ws_title: "Keinginan Anda", ws_lead: "Pilih pekerjaan dan daerah yang Anda minati (boleh lebih dari satu). Staf akan memperkenalkan lowongan yang cocok.",
+  ws_fields: "Bidang yang diminati", ws_areas: "Daerah kerja yang diinginkan", ws_open: "Dibuka", ws_rec: "Banyak lowongan",
+  ws_send: "Kirim", ws_skip: "Lewati", ws_back: "Kembali", ws_done: "Keinginan Anda sudah disimpan.", err_wish: "Pilih minimal 1.",
+  wf_inshoku: "Pengolahan makanan", wf_kaigo: "Perawatan lansia (Kaigo)", wf_gaishoku: "Restoran", wf_kensetsu: "Konstruksi", wf_kougyou: "Manufaktur industri",
+  wf_building: "Kebersihan gedung", wf_seibi: "Perawatan mobil", wf_nougyou: "Pertanian", wf_shukuhaku: "Perhotelan", wf_unten: "Pengemudi (taksi, truk, dll.)",
+  wf_tsuyaku: "Penerjemah / juru bahasa", wf_it: "Insinyur IT", wf_kikai: "Insinyur mesin / listrik", wf_kenchiku: "Insinyur bangunan (desain, manajemen konstruksi)",
+  wf_boueki: "Perdagangan, penjualan, kantor", wf_front: "Resepsionis hotel", wf_talk: "Belum memutuskan, ingin konsultasi",
+  wa_kyushu: "Wilayah Kyushu", wa_kanto: "Wilayah Kanto", wa_kansai: "Wilayah Kansai", wa_all: "Di mana saja di wilayah ini", wa_any: "Di mana saja di Jepang", wa_other: "Wilayah lain",
+  my_title: "Halaman saya", my_id: "Nomor anggota", my_apps: "Lowongan yang sudah dilamar", my_apps_none: "Anda belum melamar lowongan apa pun.",
+  my_apps_hint: "Untuk menanyakan hasil, kirim nomor lamaran kepada kami lewat Messenger.", my_code: "Nomor lamaran", my_closed: "Sudah ditutup",
+  my_fav: "Lowongan yang diminati", my_fav_none: "Belum ada. Tekan tombol hati pada lowongan yang Anda minati.",
+  my_wish_yes: "Kami sudah menerima keinginan Anda. Jika menjawab lagi, isi yang baru akan menggantikan yang lama.", my_wish_no: "Beri tahu kami pekerjaan dan daerah yang Anda inginkan.",
+  my_wish_redo: "Jawab lagi", my_wish_do: "Jawab survei", my_err: "Gagal memuat. Silakan coba lagi nanti."
+});
+
+/* 2026-12-29 求人の案内メール（同意した人だけ）・アンケートの日本語と資格 */
+Object.assign(window.KJ_TEXT.vi, {
+  ws_skill: "Tiếng Nhật, chứng chỉ đang có", nt_h: "Email giới thiệu việc làm",
+  nt_label: "Nhận email khi có việc làm phù hợp", nt_hint: "Có thể tắt bất cứ lúc nào ở \"Trang của tôi\".",
+  nt_on: "Bạn đang nhận email giới thiệu việc làm.", nt_off: "Bạn đang không nhận email giới thiệu việc làm.", nt_stop: "Ngừng nhận email", nt_start: "Nhận email"
+});
+Object.assign(window.KJ_TEXT.ja, {
+  ws_skill: "日本語{にほんご}・持{も}っている資格{しかく}", nt_h: "求人{きゅうじん}の案内{あんない}メール",
+  nt_label: "合{あ}う求人{きゅうじん}があるとき、メールを受{う}け取{と}る", nt_hint: "「マイページ」で、いつでも止{と}められます。",
+  nt_on: "求人{きゅうじん}の案内{あんない}メールを受{う}け取{と}っています。", nt_off: "求人{きゅうじん}の案内{あんない}メールは受{う}け取{と}っていません。", nt_stop: "メールを止{と}める", nt_start: "メールを受{う}け取{と}る"
+});
+Object.assign(window.KJ_TEXT.id, {
+  ws_skill: "Bahasa Jepang, sertifikat yang dimiliki", nt_h: "Email info lowongan",
+  nt_label: "Terima email jika ada lowongan yang cocok", nt_hint: "Dapat dimatikan kapan saja di \"Halaman saya\".",
+  nt_on: "Anda menerima email info lowongan.", nt_off: "Anda tidak menerima email info lowongan.", nt_stop: "Berhenti menerima", nt_start: "Terima email"
+});
+
+/* 2026-12-29 マイページに自分の希望を出す */
+Object.assign(window.KJ_TEXT.vi, {
+  my_own_note: "Chỉ bạn và nhân viên phụ trách xem được nội dung này.", my_wish_redo: "Chỉnh sửa nguyện vọng",
+  my_own_redo: "Chúng tôi đã nhận được nguyện vọng của bạn. Hãy trả lời lại một lần để xem nội dung đã chọn tại đây.",
+  my_own_login: "Chúng tôi đã nhận được nguyện vọng của bạn. Để xem nội dung đã chọn, hãy đăng xuất rồi đăng nhập lại."
+});
+Object.assign(window.KJ_TEXT.ja, {
+  my_own_note: "この内容{ないよう}は、あなたと担当者{たんとうしゃ}だけが見{み}られます。", my_wish_redo: "希望{きぼう}を変{か}える",
+  my_own_redo: "あなたの希望{きぼう}を受{う}け取{と}りました。もう一度{いちど}答{こた}えると、選{えら}んだ内容{ないよう}がここに出{で}ます。",
+  my_own_login: "あなたの希望{きぼう}を受{う}け取{と}りました。選{えら}んだ内容{ないよう}を見{み}るには、ログアウトして、もう一度{いちど}ログインしてください。"
+});
+Object.assign(window.KJ_TEXT.id, {
+  my_own_note: "Hanya Anda dan staf yang bertugas dapat melihat isi ini.", my_wish_redo: "Ubah keinginan",
+  my_own_redo: "Kami sudah menerima keinginan Anda. Jawab sekali lagi untuk melihat pilihan Anda di sini.",
+  my_own_login: "Kami sudah menerima keinginan Anda. Untuk melihat pilihan Anda, silakan keluar lalu masuk lagi."
+});

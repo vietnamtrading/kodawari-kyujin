@@ -13,7 +13,12 @@ window.KJ_CONFIG = {
     news: "https://www.vietnamtrading.co.jp/news",
     privacy: "https://www.vietnamtrading.co.jp/privacy",
     contact: "https://www.vietnamtrading.co.jp/contact",
-    kodawari: "https://kodawari.vn/",
+    kodawari: {
+      ja: "https://www.vietnamtrading.co.jp/kodawari/?lang=ja",
+      vi: "https://www.vietnamtrading.co.jp/kodawari/?lang=vi",
+      id: "https://www.vietnamtrading.co.jp/kodawari/?lang=id"
+    },
+    messenger: "https://m.me/vietnamtrading",
     facebook: "https://www.facebook.com/vietnamtrading",
     tiktok: "https://www.tiktok.com/@kodawari.jp",
     youtube: "https://www.youtube.com/@yurisawamurachannel"

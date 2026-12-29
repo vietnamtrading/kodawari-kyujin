@@ -156,5 +156,10 @@ window.KJ_PREF = {
   "佐賀県": ["Saga", "佐賀{さが}", "Saga"], "兵庫県": ["Hyogo", "兵庫{ひょうご}", "Hyogo"],
   "東京都": ["Tokyo", "東京{とうきょう}", "Tokyo"], "大阪府": ["Osaka", "大阪{おおさか}", "Osaka"],
   "長崎県": ["Nagasaki", "長崎{ながさき}", "Nagasaki"], "鹿児島県": ["Kagoshima", "鹿児島{かごしま}", "Kagoshima"],
-  "大分県": ["Oita", "大分{おおいた}", "Oita"], "宮崎県": ["Miyazaki", "宮崎{みやざき}", "Miyazaki"]
+  "大分県": ["Oita", "大分{おおいた}", "Oita"], "宮崎県": ["Miyazaki", "宮崎{みやざき}", "Miyazaki"],
+  "沖縄県": ["Okinawa", "沖縄{おきなわ}", "Okinawa"], "神奈川県": ["Kanagawa", "神奈川{かながわ}", "Kanagawa"],
+  "埼玉県": ["Saitama", "埼玉{さいたま}", "Saitama"], "千葉県": ["Chiba", "千葉{ちば}", "Chiba"],
+  "茨城県": ["Ibaraki", "茨城{いばらき}", "Ibaraki"], "栃木県": ["Tochigi", "栃木{とちぎ}", "Tochigi"],
+  "群馬県": ["Gunma", "群馬{ぐんま}", "Gunma"], "京都府": ["Kyoto", "京都{きょうと}", "Kyoto"],
+  "奈良県": ["Nara", "奈良{なら}", "Nara"], "滋賀県": ["Shiga", "滋賀{しが}", "Shiga"], "和歌山県": ["Wakayama", "和歌山{わかやま}", "Wakayama"]
 };

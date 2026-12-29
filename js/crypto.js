@@ -52,5 +52,28 @@
     return b64u(bits);
   }
 
-  window.KJ_CRYPTO = { seal, newApplyId, newMemberId, emailHash, passProof, normEmail, ready: () => publicKey().then(() => true, () => false) };
+  /* 本人用の控え（マイページで自分の希望を見るため）
+     鍵 = SHA-256(パスワードから作った値 + 受付が会員ごとに渡す値)。どちらか片方だけでは開けない。
+     パスワードから作った値は受付へ送らない（ログイン用とは別の塩）。パスワードを再設定すると、前の控えは開けなくなる
+     形式: "o1." + IV + "." + 暗号文 */
+  async function ownSecret(email, pw) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
+    return b64u(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: new TextEncoder().encode("kj-own:" + normEmail(email)), iterations: 100000, hash: "SHA-256" }, base, 256));
+  }
+  async function ownKey(secret, salt) {
+    const raw = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("kj-own-key:" + secret + ":" + salt));
+    return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+  }
+  async function sealOwn(obj, secret, salt, aad) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode(aad) }, await ownKey(secret, salt), new TextEncoder().encode(JSON.stringify(obj)));
+    return ["o1", b64u(iv), b64u(ct)].join(".");
+  }
+  async function openOwn(str, secret, salt, aad) {
+    const p = String(str).split(".");
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(p[1]), additionalData: new TextEncoder().encode(aad) }, await ownKey(secret, salt), fromB64(p[2]));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+
+  window.KJ_CRYPTO = { ownSecret, sealOwn, openOwn, seal, newApplyId, newMemberId, emailHash, passProof, normEmail, ready: () => publicKey().then(() => true, () => false) };
 })();

@@ -385,3 +385,63 @@ body.lang-ja .pg-title { font-size: 28px; }
 .wk-row .fm-err { grid-column: 1 / -1; }
 .wk-add { margin-top: 8px; }
 @media (max-width: 560px) { .wk-row, .wk-term { grid-template-columns: 1fr; } }
+
+/* ---------- 2026-12-29 追加：マイページ・気になる・アンケート・Messenger ---------- */
+.hd-my { color: var(--teal-ink); gap: 6px; padding: 0 6px !important; }
+.hd-my i { color: var(--teal); font-size: 16px; }
+.hd-my:hover { text-decoration: underline; }
+.btn.fav { background: #fff; border-color: var(--line); color: var(--ink-2); }
+.btn.fav:hover { background: var(--bg-soft); }
+.btn.fav[aria-pressed="true"] { border-color: var(--orange); color: #a85f12; }
+.btn.fav[aria-pressed="true"] i { color: var(--orange); }
+.side .btn.fav { margin-top: 8px; }
+.job-applied { display: inline-block; font-size: 12px; font-weight: 700; color: var(--teal-ink); margin-left: 8px; }
+.job-applied[hidden] { display: none; }
+.ws-grp { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.ws-grp h3 { margin: 0 0 10px; font-size: 15px; }
+.ws-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ws-chip { position: relative; cursor: pointer; }
+.ws-chip input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.ws-chip span { display: flex; align-items: center; min-height: 42px; padding: 6px 14px; border: 1px solid #ccc; border-radius: 4px; background: #fff; line-height: 1.5; }
+.ws-chip.all span { border-style: dashed; border-color: var(--teal); }
+.ws-chip:hover span { border-color: var(--teal); }
+.ws-chip input:focus-visible + span { outline: 2px solid var(--teal); outline-offset: 2px; }
+.ws-chip input:checked + span { background: var(--teal-pale); border-color: var(--teal); border-style: solid; color: var(--teal-ink); font-weight: 700; box-shadow: inset 0 0 0 1px var(--teal); }
+.ws-open, .ws-rec { font-style: normal; font-size: 11px; font-weight: 700; color: #a85f12; background: #fff3e3; border-radius: 3px; padding: 0 6px; margin-left: 8px; white-space: nowrap; }
+.my-none { color: var(--ink-2); }
+.my-apps { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.my-apps li { display: grid; grid-template-columns: 140px 1fr auto; gap: 6px 18px; align-items: center; padding: 14px 4px; border-bottom: 1px solid var(--line); }
+.my-at { font-size: 13px; color: var(--ink-2); }
+.my-job b { display: block; margin-top: 4px; }
+.my-job a:hover { color: var(--teal-ink); }
+.my-job .tag, .my-gone .tag { margin-left: 8px; }
+.my-code { font-weight: 700; }
+.my-code span { display: block; font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.my-gone { display: flex; align-items: center; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.my-gone .fav { margin-left: auto; }
+.msgr-fab { position: fixed; right: 18px; bottom: 18px; z-index: 40; display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border-radius: 24px; background: #0a6cd6; color: #fff; font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.msgr-fab:hover { background: #085bb5; }
+.msgr-fab i { font-size: 22px; }
+.toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); z-index: 60; max-width: 90vw; padding: 12px 18px; border-radius: 6px; background: #333; color: #fff; opacity: 0; visibility: hidden; transition: opacity .2s; }
+.toast.show { opacity: 1; visibility: visible; }
+@media (max-width: 760px) {
+  .hd-my span { display: none; }
+  .hd-my i { font-size: 22px; }
+  .job-act { flex-wrap: wrap; }
+  .my-apps li { grid-template-columns: 1fr; }
+  .msgr-fab { right: 12px; bottom: 12px; width: 48px; padding: 0; justify-content: center; }
+  .msgr-fab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ft-copy { padding-bottom: 72px; }
+}
+@media (max-width: 374px) { .ln-long { display: none; } }   /* 幅のせまいスマホは「Indonesia」だけ */
+.ws-notice { margin: 20px 0 0; padding: 14px 16px; border: 1px solid var(--teal); border-radius: 6px; }
+.ws-notice label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.ws-notice input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--teal); flex: none; }
+.ws-notice small { display: block; color: var(--ink-2); font-size: 13px; }
+.my-wish { margin: 0 0 12px; border-top: 1px solid var(--line); }
+.my-wish > div { display: grid; grid-template-columns: 220px 1fr; gap: 6px 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.my-wish dt { font-weight: 700; }
+.my-wish dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.my-wish .tag { font-size: 14px; padding: 3px 10px; }
+.my-wish + .hint { margin: 0 0 16px; }
+@media (max-width: 640px) { .my-wish > div { grid-template-columns: 1fr; } }

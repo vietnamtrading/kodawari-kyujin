@@ -38,15 +38,18 @@
     const s = JSON.parse(localStorage.getItem("kj_session") || "null");
     if (s && s.token && s.id && s.exp > Date.now()) session = s;
   } catch (e) { /* 無視 */ }
-  function setSession(token, id) {
-    session = { token, id, exp: parseInt(token.split(".")[1], 36) || 0 };
+  function setSession(token, id, own) {   // own … 自分の希望の控えを開くための値（パスワードそのものではない）
+    session = { token, id, own, exp: parseInt(token.split(".")[1], 36) || 0 };
+    DATA.mine = null; DATA.mineError = false;
     try { localStorage.setItem("kj_session", JSON.stringify(session)); } catch (e) { /* 無視 */ }
   }
   let welcome = null;        // 登録完了のお知らせ（登録直後の画面だけ）
   let flash = "";            // ログイン画面に出す一言（期限切れなど）
   let nextHash = "";         // ログイン後に戻る画面
+  let wish = null;           // 希望アンケートの入力中の内容（メモリだけ）
+  let wishNext = "#/jobs";   // アンケートの後に進む画面
   function endSession(msgKey) {
-    session = null; form = null; done = null;
+    session = null; form = null; done = null; wish = null; DATA.mine = null; DATA.mineError = false;
     DATA.jobs = []; DATA.loaded = false; DATA.error = false;
     try { localStorage.removeItem("kj_session"); } catch (e) { /* 無視 */ }
     flash = msgKey || "";
@@ -68,7 +71,7 @@
   }
   function authBox() {
     $("#hdAuth").innerHTML = session
-      ? `<span class="hd-id"><i class="fas fa-user-circle"></i> ${esc(session.id)}</span><button type="button" class="hd-out" id="logout">${t("hd_logout")}</button>`
+      ? `<a href="#/my" class="hd-my" title="${esc(session.id)}" aria-label="${esc(tPlain("my_title"))}"><i class="fas fa-user-circle"></i><span>${t("my_title")}</span></a><button type="button" class="hd-out" id="logout">${t("hd_logout")}</button>`
       : `<a href="#/login" class="hd-in">${t("hd_login")}</a><a href="#/register" class="hd-reg">${t("hd_register")}</a>`;
     const out = $("#logout");
     if (out) out.addEventListener("click", () => { endSession(""); location.hash = "#/"; authBox(); });
@@ -84,7 +87,7 @@
   });
 
   /* ---------- データ ---------- */
-  const DATA = { jobs: [], fields: {}, loaded: false, error: false, summary: null };
+  const DATA = { jobs: [], fields: {}, loaded: false, error: false, summary: null, mine: null, mineError: false };   // mine = 応募の記録・気になる求人
   function api(params, body) {
     const url = CFG.apiUrl + (params ? "?" + new URLSearchParams(params) : "");
     const opt = body ? { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) } : {};
@@ -112,6 +115,39 @@
   function loadSummary() {
     if (DATA.summary) return Promise.resolve();
     return api({ action: "summary" }).then((d) => { if (d.ok) DATA.summary = d; }).catch(() => { /* 概要は出せなくても先へ進める */ });
+  }
+  /* 期限切れ・停止のときはログイン画面へ。処理したら true */
+  function authLost(err, back) {
+    if (err !== "auth" && err !== "stopped") return false;
+    endSession(err === "stopped" ? "err_stopped" : "err_session");
+    nextHash = back; location.hash = "#/login"; authBox();
+    return true;
+  }
+  /* 控えの中身は、知っている選択肢だけにする */
+  function cleanWish(o) {
+    const F = WISH_FIELDS.flatMap((x) => x[1]).concat("talk"), A = WISH_AREAS.flatMap((x) => [x[0]].concat(x[1])).concat("any", "other");
+    const pick = (list, v) => list.filter((x) => Array.isArray(v) && v.includes(x));
+    return { fields: pick(F, o.fields), areas: pick(A, o.areas), jp: JP.includes(o.jp) ? o.jp : "", tests: pick(TESTS, o.tests) };
+  }
+  let mineLoading = null;
+  function loadMine() {
+    if (!session || DATA.mine) return Promise.resolve();
+    if (!mineLoading) {
+      const token = session.token;
+      DATA.mineError = false;
+      mineLoading = api(null, { action: "mine", token }).then(async (d) => {
+        if (!session || session.token !== token) return;       // 待っている間にログアウトした
+        if (authLost(d.error, location.hash)) return;
+        if (!d.ok) throw new Error(d.error || "ng");
+        let own = null;
+        if (d.own && d.ownSalt && session.own) {
+          try { own = cleanWish(await C.openOwn(d.own, session.own, d.ownSalt, session.id + "|own")); } catch (e) { /* パスワードを変えたあとなど。答え直すとまた見える */ }
+          if (!session || session.token !== token) return;
+        }
+        DATA.mine = { own, ownSalt: d.ownSalt || "", apps: d.apps || [], fav: d.fav || [], wish: !!d.wish, notice: !!d.notice };
+      }).catch(() => { DATA.mineError = true; }).finally(() => { mineLoading = null; });
+    }
+    return mineLoading;
   }
   const findJob = (id) => DATA.jobs.find((j) => j.id === id);
 
@@ -231,7 +267,8 @@
   }
   const alertBox = (key) => `<div class="alert"><i class="fas fa-exclamation-triangle"></i> ${t(key)}</div>`;
   const errKey = (e) => ({ exists: "err_exists", auth: "err_login", locked: "err_locked", stopped: "err_stopped", code: "err_code", busy: "err_busy" }[e] || "err_send");
-  const afterLogin = () => { const h = nextHash && !/^#\/(login|register|forgot)?$/.test(nextHash) ? nextHash : "#/jobs"; nextHash = ""; location.hash = h; authBox(); };
+  const afterLoginHash = () => (nextHash && !/^#\/(login|register|forgot|wish)?$/.test(nextHash) ? nextHash : "#/jobs");
+  const afterLogin = () => { const h = afterLoginHash(); nextHash = ""; location.hash = h; authBox(); };
 
   function renderRegister() {
     if (!auth || auth.kind !== "rg") auth = { kind: "rg", email: "", pw: "", name: "", fb: "", phone: "", status: "", country: "", ok: false };
@@ -244,7 +281,7 @@
       <form id="rgf" novalidate>
         <h2 class="fm-sec">${t("sec_account")}</h2>
         <div class="fm">
-          ${fieldRow("email", t("fld_email"), true, input(auth, "email", "email", 'maxlength="120" autocomplete="email" spellcheck="false" inputmode="email"'))}
+          ${fieldRow("email", t("fld_email"), true, input(auth, "email", "email", 'maxlength="120" autocomplete="email" spellcheck="false" inputmode="email"'), t("fld_email_hint"))}
           ${fieldRow("pw", t("fld_pw"), true, pwInput(auth, "pw", "new-password"), t("fld_pw_hint"))}
         </div>
         <h2 class="fm-sec">${t("sec_profile")}</h2>
@@ -286,9 +323,10 @@
         const [eh, pk] = await Promise.all([C.emailHash(a.email), C.passProof(a.email, a.pw)]);
         for (let i = 0; i < 3; i++) {
           const memberId = C.newMemberId();
+          const own = await C.ownSecret(a.email, a.pw);
           const enc = await C.seal({ v: 1, email: a.email, name: a.name, fb: a.fb, phone: a.phone, status: a.status, country: a.country, lang, at: new Date().toISOString() }, memberId + "|member");
-          const r = await api(null, { action: "register", memberId, eh, pk, enc, lang, website: "" });
-          if (r.ok) { auth = null; setSession(r.token, r.memberId); welcome = { id: r.memberId, hash: "" }; afterLogin(); welcome.hash = location.hash; return; }
+          const r = await api(null, { action: "register", memberId, eh, pk, enc, lang, mail: a.email, website: "" });
+          if (r.ok) { auth = null; setSession(r.token, r.memberId, own); welcome = { id: r.memberId, hash: "#/wish" }; wishNext = afterLoginHash(); nextHash = ""; location.hash = "#/wish"; authBox(); return; }
           if (r.error !== "dup") throw new Error(r.error || "ng");
         }
         throw new Error("dup");
@@ -334,7 +372,7 @@
         const [eh, pk] = await Promise.all([C.emailHash(a.email), C.passProof(a.email, a.pw)]);
         const r = await api(null, { action: "login", eh, pk });
         if (!r.ok) throw new Error(r.error || "ng");
-        auth = null; setSession(r.token, r.memberId); afterLogin();
+        auth = null; setSession(r.token, r.memberId, await C.ownSecret(a.email, a.pw)); afterLogin();
       } catch (err) {
         $("#sendErr").innerHTML = alertBox(errKey(err.message));
         busyBtn(btn, false, label);
@@ -502,13 +540,55 @@
     if (j.holidays) out.push(`<span class="tag">${t("holidays", { n: esc(j.holidays) })}</span>`);
     return out.join("");
   }
+  /* ---------- 気になる求人（会員シートに求人IDだけ保存。別のスマホでも見られる） ---------- */
+  const isFav = (id) => !!DATA.mine && DATA.mine.fav.includes(id);
+  const favInner = (on) => `<i class="${on ? "fas" : "far"} fa-heart"></i><span>${t(on ? "fav_on" : "fav_off")}</span>`;
+  const favBtn = (id) => `<button type="button" class="btn fav" data-fav="${esc(id)}" aria-pressed="${isFav(id)}">${favInner(isFav(id))}</button>`;
+  const appliedTag = (id) => `<span class="job-applied" data-applied="${esc(id)}"${DATA.mine && DATA.mine.apps.some((a) => a.jobId === id) ? "" : " hidden"}><i class="fas fa-check"></i> ${t("applied")}</span>`;
+  function paintMine() {
+    $$("[data-fav]").forEach((b) => { const on = isFav(b.dataset.fav); b.setAttribute("aria-pressed", String(on)); b.innerHTML = favInner(on); });
+    $$("[data-applied]").forEach((s) => { s.hidden = !(DATA.mine && DATA.mine.apps.some((a) => a.jobId === s.dataset.applied)); });
+  }
+  const favBusy = new Set();
+  async function toggleFav(id) {
+    if (!session || favBusy.has(id)) return;
+    favBusy.add(id);
+    const token = session.token;
+    let before = null;
+    const put = (on) => { if (DATA.mine) DATA.mine.fav = (on ? [id] : []).concat(DATA.mine.fav.filter((x) => x !== id)); paintMine(); };
+    try {
+      await loadMine();
+      if (!session || session.token !== token) return;
+      if (!DATA.mine) throw new Error("mine");
+      before = isFav(id);
+      put(!before);                                  // 先に見た目を変え、だめなら戻す
+      const r = await api(null, { action: "fav", token, jobId: id, on: !before });
+      if (!session || session.token !== token || authLost(r.error, location.hash)) return;
+      if (!r.ok) throw new Error(r.error || "ng");
+    } catch (e) {
+      if (before !== null) put(before);
+      toast(t("err_save"));
+    } finally { favBusy.delete(id); }
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-fav]");
+    if (b) toggleFav(b.dataset.fav);
+  });
+  let toastTimer = null;
+  function toast(html) {
+    let el = $("#toast");
+    if (!el) { el = document.createElement("div"); el.id = "toast"; el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+    el.innerHTML = html; el.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 3500);
+  }
+
   function jobRow(j) {
     const href = "#/job/" + encodeURIComponent(j.id);
     const ph = j.photos[0] ? `<img src="${esc(j.photos[0])}" alt="" loading="lazy">` : "";
     return `<article class="job">
       <a class="job-ph" href="${href}" tabindex="-1" aria-hidden="true">${ph}</a>
       <div>
-        <span class="job-code">${esc(j.id)}</span><span class="job-visa">${visaName(j.visa)}</span>
+        <span class="job-code">${esc(j.id)}</span><span class="job-visa">${visaName(j.visa)}</span>${appliedTag(j.id)}
         <h2><a href="${href}">${jobTitle(j)}</a></h2>
         <ul class="meta">${metaItems(j)}</ul>
         <div class="tags">${tagItems(j)}</div>
@@ -516,6 +596,7 @@
       <div class="job-act">
         <a class="btn btn-line" href="${href}">${t("btn_detail")}</a>
         <a class="btn btn-apply" href="#/apply/${encodeURIComponent(j.id)}">${t("btn_apply")}</a>
+        ${favBtn(j.id)}
       </div>
     </article>`;
   }
@@ -544,7 +625,7 @@
     <div class="wrap">
       <div class="dt">
         <div>
-          <span class="job-code">${esc(j.id)}</span><span class="job-visa">${visaName(j.visa)}</span>
+          <span class="job-code">${esc(j.id)}</span><span class="job-visa">${visaName(j.visa)}</span>${appliedTag(j.id)}
           <h1 class="dt-title">${jobTitle(j)}</h1>
           ${photos.length ? `<div class="gal-main"><img id="galimg" src="${esc(photos[0])}" alt=""></div>
           ${photos.length > 1 ? `<div class="gal-th">${photos.map((p, i) =>
@@ -562,6 +643,7 @@
           <h3>${t("d_info")}</h3>
           <ul class="info">${info}</ul>
           <a class="btn btn-apply btn-lg" href="#/apply/${encodeURIComponent(j.id)}"><i class="fas fa-paper-plane"></i> ${t("btn_apply")}</a>
+          ${favBtn(j.id)}
           <p class="lead">${t("d_apply_lead")}</p>
         </aside>
       </div>
@@ -782,6 +864,7 @@
         if (r.ok) {
           form = null;                         // 入力内容を消す
           done = { code: appId, job: j.id };
+          DATA.mine = null;                    // 応募の記録を次に読み直す
           location.hash = "#/done";
           return;
         }
@@ -833,12 +916,138 @@
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(ok, sel); else sel();
   }
 
+  /* ---------- 希望アンケート（登録のすぐ後。マイページからも答え直せる） ---------- */
+  const WISH_FIELDS = [
+    ["ssw", ["inshoku", "kaigo", "gaishoku", "kensetsu", "kougyou", "building", "seibi", "nougyou", "shukuhaku", "unten"]],
+    ["gijinkoku", ["tsuyaku", "it", "kikai", "kenchiku", "boueki", "front"]],
+  ];
+  const WISH_AREAS = [
+    ["kyushu", ["熊本県", "福岡県", "佐賀県", "長崎県", "大分県", "宮崎県", "鹿児島県", "沖縄県"]],
+    ["kanto", ["東京都", "神奈川県", "埼玉県", "千葉県", "茨城県", "栃木県", "群馬県"]],
+    ["kansai", ["大阪府", "兵庫県", "京都府", "奈良県", "滋賀県", "和歌山県"]],
+  ];
+  function renderWish() {
+    if (!wish) wish = { fields: [], areas: [], jp: "", tests: [], notice: false };
+    document.title = tPlain("ws_title") + " | KODAWARI";
+    const S = DATA.summary;
+    const open = `<em class="ws-open">${t("ws_open")}</em>`;
+    const chip = (name, val, label, hot, cls) => `<label class="ws-chip${cls ? " " + cls : ""}"><input type="checkbox" name="${name}" value="${esc(val)}"${wish[name].includes(val) ? " checked" : ""}><span>${label}${hot ? open : ""}</span></label>`;
+    const fields = WISH_FIELDS.map(([v, list]) => `<div class="ws-grp"><h3>${visaName(v)}${v === "gijinkoku" && S && S.fields.kokusai ? open : ""}</h3>
+      <div class="ws-chips">${list.map((f) => chip("fields", f, t("wf_" + f), !!(S && v === "ssw" && S.fields[f]))).join("")}</div></div>`).join("");
+    const areas = WISH_AREAS.map(([a, list]) => `<div class="ws-grp"><h3>${t("wa_" + a)}${a === "kyushu" ? `<em class="ws-rec">${t("ws_rec")}</em>` : ""}</h3>
+      <div class="ws-chips">${chip("areas", a, t("wa_all"), false, "all")}${list.map((p) => chip("areas", p, prefName(p), !!(S && S.prefs[p]))).join("")}</div></div>`).join("");
+    view.innerHTML = banner([t("ws_title")]) + `
+    <div class="wrap ap">
+      <h1 class="pg-title">${t("ws_title")}</h1>
+      <p class="pg-lead">${t("ws_lead")}</p>
+      <form id="wsf" novalidate>
+        <h2 class="fm-sec">${t("ws_fields")}</h2>
+        ${fields}
+        <div class="ws-grp"><div class="ws-chips">${chip("fields", "talk", t("wf_talk"))}</div></div>
+        <h2 class="fm-sec">${t("ws_areas")}</h2>
+        ${areas}
+        <div class="ws-grp"><div class="ws-chips">${chip("areas", "any", t("wa_any"))}${chip("areas", "other", t("wa_other"))}</div></div>
+        <h2 class="fm-sec">${t("ws_skill")}</h2>
+        <div class="fm">
+          ${fieldRow("jp", t("fld_jp"), false, select(wish, "jp", JP.map((v) => [v, v === "none" ? TXT[lang].jp_none : v === "jft" ? "JFT-Basic" : v])))}
+        </div>
+        <div class="ws-grp"><h3>${t("fld_tests")}</h3><div class="ws-chips">${TESTS.map((k) => chip("tests", k, t("ts_" + k))).join("")}</div></div>
+        ${DATA.mine && DATA.mine.notice ? "" : `<div class="ws-notice"><label><input type="checkbox" name="notice"${wish.notice ? " checked" : ""}> <span><b>${t("nt_label")}</b><small>${t("nt_hint")}</small></span></label></div>`}
+        <p class="secure"><i class="fas fa-lock"></i><span>${t("secure")}</span></p>
+        <div id="sendErr"></div>
+        <div class="ap-btns">
+          <a class="btn btn-line btn-lg" href="${esc(wishNext)}">${t(wishNext === "#/my" ? "ws_back" : "ws_skip")}</a>
+          <button class="btn btn-apply btn-lg" type="submit" id="go">${t("ws_send")}</button>
+        </div>
+      </form>
+    </div>`;
+    const f = $("#wsf");
+    bindForm(f, wish);
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const w = wish;
+      if (!w.fields.length && !w.areas.length && !w.jp && !w.tests.length) { $("#sendErr").innerHTML = alertBox("err_wish"); return; }
+      const btn = $("#go"), label = btn.innerHTML;
+      busyBtn(btn, true); $("#sendErr").innerHTML = "";
+      try {
+        const token = session.token, id = session.id, copy = { fields: [...w.fields], areas: [...w.areas], jp: w.jp, tests: [...w.tests] };
+        await loadMine();                                        // 控えの鍵に使う値をもらう
+        if (!session || session.token !== token) return;
+        let own = "";                                            // 作れないときは空（前の控えも消える）
+        if (session.own && DATA.mine && DATA.mine.ownSalt) { try { own = await C.sealOwn(copy, session.own, DATA.mine.ownSalt, id + "|own"); } catch (e) { own = ""; } }
+        const enc = await C.seal({ v: 1, fields: w.fields, areas: w.areas, jp: w.jp, tests: w.tests, lang, at: new Date().toISOString() }, id + "|wish");
+        const r = await api(null, { action: "wish", token, enc, own, notice: w.notice });
+        if (!session || session.token !== token || authLost(r.error, "#/wish")) return;
+        if (!r.ok) throw new Error(r.error || "ng");
+        if (DATA.mine) { DATA.mine.wish = true; DATA.mine.own = own ? copy : null; if (w.notice) DATA.mine.notice = true; }
+        location.hash = wishNext;
+        toast(t("ws_done"));
+      } catch (err) {
+        const box = $("#sendErr");
+        if (box) { box.innerHTML = alertBox(errKey(err.message)); busyBtn(btn, false, label); }
+      }
+    });
+  }
+
+  /* ---------- マイページ（応募の記録・気になる求人・希望） ---------- */
+  function wishSummary(o) {
+    const row = (label, items) => items.length ? `<div><dt>${label}</dt><dd>${items.map((x) => `<span class="tag">${x}</span>`).join("")}</dd></div>` : "";
+    return `<dl class="my-wish">${row(t("ws_fields"), o.fields.map((f) => t("wf_" + f)))}${row(t("ws_areas"), o.areas.map((a) => TXT[lang]["wa_" + a] ? t("wa_" + a) : prefName(a)))}${
+      row(t("fld_jp"), o.jp ? [o.jp === "none" ? t("jp_none") : o.jp === "jft" ? "JFT-Basic" : esc(o.jp)] : [])}${row(t("fld_tests"), o.tests.map((k) => t("ts_" + k)))}</dl>
+      <p class="hint"><i class="fas fa-lock"></i> ${t("my_own_note")}</p>`;
+  }
+  function renderMy() {
+    document.title = tPlain("my_title") + " | KODAWARI";
+    const M = DATA.mine;
+    const head = banner([t("my_title")]);
+    if (!M || (!DATA.loaded && !DATA.error)) {
+      view.innerHTML = head + `<div class="wrap"><h1 class="pg-title">${t("my_title")}</h1><p class="empty">${DATA.mineError ? t("my_err") : t("loading")}</p></div>`;
+      return;
+    }
+    const apps = M.apps.map((a) => {
+      const j = findJob(a.jobId), title = j ? jobTitle(j) : a.title ? esc(a.title[lang] || a.title.vi) : "";
+      return `<li><div class="my-at">${esc(a.at)}</div>
+        <div class="my-job"><span class="job-code">${esc(a.jobId)}</span>${j || DATA.error ? "" : `<span class="tag">${t("my_closed")}</span>`}
+          <b>${j ? `<a href="#/job/${encodeURIComponent(j.id)}">${title}</a>` : title}</b></div>
+        <div class="my-code"><span>${t("my_code")}</span>${esc(a.appId)}</div></li>`;
+    }).join("");
+    const favs = M.fav.map((id) => {
+      const j = findJob(id);
+      return j ? jobRow(j) : `<div class="my-gone"><span class="job-code">${esc(id)}</span>${DATA.error ? "" : `<span class="tag">${t("my_closed")}</span>`}${favBtn(id)}</div>`;
+    }).join("");
+    view.innerHTML = head + `
+    <div class="wrap my">
+      <h1 class="pg-title">${t("my_title")}</h1>
+      <p class="pg-lead">${t("my_id")}: <b>${esc(session.id)}</b></p>
+      <section class="ov-sec"><h2 class="ov-h">${t("my_apps")}</h2>
+        ${apps ? `<ul class="my-apps">${apps}</ul><p class="hint">${t("my_apps_hint")}</p>` : `<p class="my-none">${t("my_apps_none")}</p>`}</section>
+      <section class="ov-sec"><h2 class="ov-h">${t("my_fav")}</h2>${favs || `<p class="my-none">${t("my_fav_none")}</p>`}</section>
+      <section class="ov-sec"><h2 class="ov-h">${t("ws_title")}</h2>
+        ${M.wish && M.own ? wishSummary(M.own) : `<p>${t(!M.wish ? "my_wish_no" : session.own ? "my_own_redo" : "my_own_login")}</p>`}<button type="button" class="btn btn-line" id="reWish">${t(M.wish ? "my_wish_redo" : "my_wish_do")}</button></section>
+      <section class="ov-sec"><h2 class="ov-h">${t("nt_h")}</h2>
+        <p>${t(M.notice ? "nt_on" : "nt_off")}</p><button type="button" class="btn btn-line" id="ntBtn">${t(M.notice ? "nt_stop" : "nt_start")}</button></section>
+    </div>`;
+    $("#reWish").addEventListener("click", () => { if (M.own) wish = { fields: [...M.own.fields], areas: [...M.own.areas], jp: M.own.jp, tests: [...M.own.tests], notice: false }; wishNext = "#/my"; location.hash = "#/wish"; });
+    $("#ntBtn").addEventListener("click", async (e) => {
+      const btn = e.currentTarget, label = btn.innerHTML, token = session.token, on = !M.notice;
+      busyBtn(btn, true);
+      try {
+        const r = await api(null, { action: "notice", token, on });
+        if (!session || session.token !== token || authLost(r.error, "#/my")) return;
+        if (!r.ok) throw new Error(r.error || "ng");
+        M.notice = on;
+        if (location.hash === "#/my") { const y = window.scrollY; renderMy(); window.scrollTo(0, y); }
+        toast(t(on ? "nt_on" : "nt_off"));
+      } catch (err) { busyBtn(btn, false, label); toast(t("err_save")); }
+    });
+  }
+
   function notFound() {
     view.innerHTML = banner([jobsCrumb()]) + `<div class="wrap"><p class="empty">${t("err_closed")}</p><p style="text-align:center"><a class="btn btn-line" href="#/jobs">${t("btn_back")}</a></p></div>`;
   }
 
   /* ---------- ルーター ---------- */
-  const MEMBER_ONLY = /^\/(jobs|job\/|apply\/|done)/;
+  const MEMBER_ONLY = /^\/(jobs|job\/|apply\/|done|my$|wish$)/;
   function route() {
     const h = location.hash.replace(/^#/, "") || "/";
     const m = h.match(/^\/(job|apply)\/([^/?#]+)/);
@@ -849,10 +1058,11 @@
     if (session && /^\/(login|register|forgot)$/.test(h)) { location.replace("#/jobs"); return; }
     if (!(m && m[1] === "apply")) form = null;    // 応募画面から離れたら入力内容を消す
     if (h !== "/done") done = null;
+    if (h !== "/wish") wish = null;
     if (welcome && welcome.hash && location.hash !== welcome.hash) welcome = null;
     const authPage = { "/register": "rg", "/login": "lg", "/forgot": "fg" }[h];
     if (!authPage || (auth && auth.kind !== authPage)) auth = null;   // 登録・ログイン画面から離れたら入力内容を消す
-    $$(".hd-nav [data-nav]").forEach((a) => a.classList.toggle("is-on", a.dataset.nav === (h === "/" ? "home" : MEMBER_ONLY.test(h) ? "jobs" : "")));
+    $$(".hd-nav [data-nav]").forEach((a) => a.classList.toggle("is-on", a.dataset.nav === (h === "/" ? "home" : /^\/(my|wish)$/.test(h) ? "" : MEMBER_ONLY.test(h) ? "jobs" : "")));
 
     if (h === "/") { renderHome(); if (!DATA.summary) loadSummary().then(() => { if ((location.hash || "#/") === "#/" || location.hash === "") renderHome(); }); }
     else if (h === "/register") renderRegister();
@@ -862,8 +1072,15 @@
     else if (m && m[1] === "apply") renderApply(decodeURIComponent(m[2]));
     else if (h === "/done") renderDone();
     else if (h === "/jobs") renderList();
+    else if (h === "/my") renderMy();
+    else if (h === "/wish") {
+      renderWish();
+      if (!DATA.summary) loadSummary().then(() => { if (DATA.summary && location.hash === "#/wish" && !$("#go").disabled) { const y = window.scrollY; renderWish(); window.scrollTo(0, y); } });
+    }
     else { location.replace("#/"); return; }
-    if (MEMBER_ONLY.test(h) && session && !DATA.loaded && !DATA.error) loadJobs().then(() => { if (location.hash.replace(/^#/, "") === h) route(); });
+    const same = () => location.hash.replace(/^#/, "") === h;
+    if (MEMBER_ONLY.test(h) && h !== "/wish" && session && !DATA.mine) loadMine().then(() => { if (!same() || !session) return; if (h === "/my") renderMy(); else paintMine(); });
+    if (MEMBER_ONLY.test(h) && h !== "/wish" && session && !DATA.loaded && !DATA.error) loadJobs().then(() => { if (same()) route(); });
     window.scrollTo(0, 0);
     view.focus({ preventScroll: true });
   }
